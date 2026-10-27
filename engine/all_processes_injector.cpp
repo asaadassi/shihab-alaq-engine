@@ -249,6 +249,10 @@ AllProcessesInjector::AllProcessesInjector() {
 
         m_excludePattern += ProcessLists::kGames;
     }
+
+    // Shihab Alaq: see ShouldSkipServiceProcess.
+    m_injectIntoServices =
+        settings->GetInt(L"InjectIntoServices").value_or(0) != 0;
 }
 
 int AllProcessesInjector::InjectIntoNewProcesses() noexcept {
@@ -310,6 +314,11 @@ int AllProcessesInjector::InjectIntoNewProcesses() noexcept {
             continue;
         }
 
+        if (ShouldSkipServiceProcess(dwNewProcessId, processImageName)) {
+            VERBOSE(L"Skipping service process %u", dwNewProcessId);
+            continue;
+        }
+
         try {
             InjectIntoNewProcess(hNewProcess, dwNewProcessId,
                                  ShouldAttachExemptThread(processImageName));
@@ -346,6 +355,28 @@ bool AllProcessesInjector::ShouldSkipNewProcess(
     std::wstring_view processImageName) const {
     return Functions::DoesPathMatchPattern(processImageName,
                                            m_excludePattern) &&
+           !Functions::DoesPathMatchPattern(processImageName, m_includePattern);
+}
+
+// Shihab Alaq: mods change the desktop, so the engine stays out of services
+// (session 0), unless InjectIntoServices is set or the global Include pattern
+// names the program. Loading and unloading mods inside services crashed them,
+// for example a VPN service each time a mod was installed or updated.
+bool AllProcessesInjector::ShouldSkipServiceProcess(
+    DWORD dwProcessId,
+    std::wstring_view processImageName) const {
+    if (m_injectIntoServices) {
+        return false;
+    }
+
+    DWORD sessionId;
+    if (!ProcessIdToSessionId(dwProcessId, &sessionId)) {
+        VERBOSE(L"ProcessIdToSessionId error for process %u: %u", dwProcessId,
+                GetLastError());
+        return false;
+    }
+
+    return sessionId == 0 &&
            !Functions::DoesPathMatchPattern(processImageName, m_includePattern);
 }
 

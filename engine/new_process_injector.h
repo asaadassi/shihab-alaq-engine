@@ -41,6 +41,8 @@ class NewProcessInjector {
                                 PHANDLE hRestrictedUserToken);
     void HandleCreatedProcess(LPPROCESS_INFORMATION lpProcessInformation);
     bool ShouldSkipNewProcess(std::wstring_view processImageName) const;
+    bool ShouldSkipServiceProcess(DWORD dwProcessId,
+                                  std::wstring_view processImageName) const;
     bool ShouldAttachExemptThread(std::wstring_view processImageName) const;
 
     // Limited to a single instance at a time.
@@ -52,4 +54,5 @@ class NewProcessInjector {
     std::wstring m_includePattern;
     std::wstring m_excludePattern;
     std::wstring m_threadAttachExemptPattern;
+    bool m_injectIntoServices = false;
 };

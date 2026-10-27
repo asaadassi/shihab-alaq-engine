@@ -138,6 +138,10 @@ NewProcessInjector::NewProcessInjector(HANDLE hSessionManagerProcess)
 
         m_excludePattern += ProcessLists::kGames;
     }
+
+    // Shihab Alaq: see ShouldSkipServiceProcess.
+    m_injectIntoServices =
+        settings->GetInt(L"InjectIntoServices").value_or(0) != 0;
 }
 
 NewProcessInjector::~NewProcessInjector() {
@@ -216,6 +220,13 @@ void NewProcessInjector::HandleCreatedProcess(
             return;
         }
 
+        if (ShouldSkipServiceProcess(lpProcessInformation->dwProcessId,
+                                     processImageName)) {
+            VERBOSE(L"Skipping service process %u",
+                    lpProcessInformation->dwProcessId);
+            return;
+        }
+
         bool threadAttachExempt = ShouldAttachExemptThread(processImageName);
 
         wil::unique_mutex_nothrow mutex(CreateProcessInitAPCMutex(
@@ -244,6 +255,25 @@ bool NewProcessInjector::ShouldSkipNewProcess(
     std::wstring_view processImageName) const {
     return Functions::DoesPathMatchPattern(processImageName,
                                            m_excludePattern) &&
+           !Functions::DoesPathMatchPattern(processImageName, m_includePattern);
+}
+
+// Shihab Alaq: the same rule as AllProcessesInjector::ShouldSkipServiceProcess.
+bool NewProcessInjector::ShouldSkipServiceProcess(
+    DWORD dwProcessId,
+    std::wstring_view processImageName) const {
+    if (m_injectIntoServices) {
+        return false;
+    }
+
+    DWORD sessionId;
+    if (!ProcessIdToSessionId(dwProcessId, &sessionId)) {
+        VERBOSE(L"ProcessIdToSessionId error for process %u: %u", dwProcessId,
+                GetLastError());
+        return false;
+    }
+
+    return sessionId == 0 &&
            !Functions::DoesPathMatchPattern(processImageName, m_includePattern);
 }
 

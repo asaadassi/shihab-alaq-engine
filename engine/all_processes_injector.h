@@ -8,6 +8,8 @@ class AllProcessesInjector {
 
    private:
     bool ShouldSkipNewProcess(std::wstring_view processImageName) const;
+    bool ShouldSkipServiceProcess(DWORD dwProcessId,
+                                  std::wstring_view processImageName) const;
     bool ShouldAttachExemptThread(std::wstring_view processImageName) const;
     void InjectIntoNewProcess(HANDLE hProcess,
                               DWORD dwProcessId,
@@ -34,5 +36,6 @@ class AllProcessesInjector {
     std::wstring m_includePattern;
     std::wstring m_excludePattern;
     std::wstring m_threadAttachExemptPattern;
+    bool m_injectIntoServices = false;
     wil::unique_process_handle m_lastEnumeratedProcess;
 };
