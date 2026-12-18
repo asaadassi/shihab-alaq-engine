@@ -367,11 +367,13 @@
     <ClCompile Include="app.cpp" />
     <ClCompile Include="engine_control.cpp" />
     <ClCompile Include="mod_crash_guard.cpp" />
+    <ClCompile Include="crash_dump_inspect.cpp" />
     <ClCompile Include="event_viewer_crash_monitor.cpp" />
     <ClCompile Include="functions.cpp" />
     <ClCompile Include="logger.cpp" />
     <ClCompile Include="main_window.cpp" />
     <ClCompile Include="service.cpp" />
+    <ClCompile Include="symbol_prefetch.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -394,12 +396,14 @@
     <ClInclude Include="..\shared\version.h" />
     <ClInclude Include="engine_control.h" />
     <ClInclude Include="mod_crash_guard.h" />
+    <ClInclude Include="crash_dump_inspect.h" />
     <ClInclude Include="event_viewer_crash_monitor.h" />
     <ClInclude Include="functions.h" />
     <ClInclude Include="logger.h" />
     <ClInclude Include="main_window.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="service.h" />
+    <ClInclude Include="symbol_prefetch.h" />
     <ClInclude Include="service_common.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="storage_manager.h" />

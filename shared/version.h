@@ -9,7 +9,7 @@
 // Shihab Alaq keeps the upstream Windhawk version numbers (mods compile against
 // them as WH_WINDHAWK_VERSION) and marks its own builds with "-shihab.N". The
 // tag is only in the string forms; the numeric ones stay as they are.
-#define VERSION_PRERELEASE          "-shihab.3"
+#define VERSION_PRERELEASE          "-shihab.6"
 
 // etc.
 #define STRINGIZE2(s)               #s

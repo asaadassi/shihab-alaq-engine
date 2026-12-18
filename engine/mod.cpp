@@ -2182,6 +2182,7 @@ const WH_URL_CONTENT* LoadedMod::GetUrlContent(
     using WinHttpQueryDataAvailable_t = decltype(&WinHttpQueryDataAvailable);
     using WinHttpReadData_t = decltype(&WinHttpReadData);
     using WinHttpCrackUrl_t = decltype(&WinHttpCrackUrl);
+    using WinHttpSetTimeouts_t = decltype(&WinHttpSetTimeouts);
 
     class WinHttpFunctions {
        public:
@@ -2197,6 +2198,7 @@ const WH_URL_CONTENT* LoadedMod::GetUrlContent(
         WinHttpQueryDataAvailable_t QueryDataAvailable;
         WinHttpReadData_t ReadData;
         WinHttpCrackUrl_t CrackUrl;
+        WinHttpSetTimeouts_t SetTimeouts;
 
         WinHttpFunctions() {
             wil::unique_hmodule winhttpModule{LoadLibraryEx(
@@ -2228,10 +2230,12 @@ const WH_URL_CONTENT* LoadedMod::GetUrlContent(
                 GetProcAddress(moduleRaw, "WinHttpReadData"));
             CrackUrl = reinterpret_cast<WinHttpCrackUrl_t>(
                 GetProcAddress(moduleRaw, "WinHttpCrackUrl"));
+            SetTimeouts = reinterpret_cast<WinHttpSetTimeouts_t>(
+                GetProcAddress(moduleRaw, "WinHttpSetTimeouts"));
 
             if (!CloseHandle || !Open || !Connect || !QueryHeaders ||
                 !ReceiveResponse || !SendRequest || !OpenRequest ||
-                !QueryDataAvailable || !ReadData || !CrackUrl) {
+                !QueryDataAvailable || !ReadData || !CrackUrl || !SetTimeouts) {
                 LOG(L"Failed to get all winhttp.dll functions");
                 return;
             }
@@ -2270,6 +2274,13 @@ const WH_URL_CONTENT* LoadedMod::GetUrlContent(
 
         auto sessionCleanup = wil::scope_exit(
             [winhttp, session] { winhttp->CloseHandle(session); });
+
+        // Default name resolution can wait without a limit. A stuck lookup
+        // during Explorer startup would hold the desktop. These bounds still
+        // allow a slow first fetch of the small online symbol cache.
+        if (!winhttp->SetTimeouts(session, 8000, 8000, 15000, 20000)) {
+            LOG(L"WinHttpSetTimeouts failed: %u", GetLastError());
+        }
 
         HINTERNET connect{winhttp->Connect(
             session,

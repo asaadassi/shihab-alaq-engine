@@ -21,8 +21,6 @@ constexpr auto kHandleNewProcessInterval = 1000;       // 1sec
 constexpr auto kUpdateInitialDelay = 1000 * 10;        // 10sec
 constexpr auto kUpdateInterval = 1000 * 60 * 60 * 24;  // 24h
 constexpr auto kUpdateRetryTime = 1000 * 60 * 60;      // 1h
-constexpr auto kModTasksDlgInitialDelay = 1000;        // 1sec
-
 // Shihab Alaq: the tray icon's menu is drawn in the Shihab look instead of the
 // grey system menu: the colours are the dark tokens of Shihab.Common
 // (ShihabTheme.xaml: Panel, ControlHover, Stroke, Text, Muted, Accent) and the
@@ -365,24 +363,18 @@ BOOL CMainWindow::OnIdle() {
                     break;
 
                 case kModTasksChanged:
-                    if (m_modTasksDlg) {
-                        m_modTasksDlg->DataChanged();
-
-                        try {
+                    // Shihab Alaq: never show "mod tasks in progress". A mod
+                    // that stays in "starting" used to pop that window after a
+                    // couple of seconds. Mods still load; "Loaded mods" stays
+                    // on the tray menu. Rearm the watch so the handle does not
+                    // stay signaled and spin the idle loop.
+                    try {
+                        if (m_modTasksChangeNotification) {
                             m_modTasksChangeNotification->ContinueMonitoring();
-                        } catch (const std::exception& e) {
-                            LOG(L"Tasks ContinueMonitoring failed: %S",
-                                e.what());
-                            m_modTasksChangeNotification.reset();
                         }
-                    } else {
-                        // In the common case, there's a short-lived event, such
-                        // as mod initialization, that is cleared right away.
-                        // Wait a bit before creating a dialog, and only create
-                        // it if events still exist.
+                    } catch (const std::exception& e) {
+                        LOG(L"Tasks ContinueMonitoring failed: %S", e.what());
                         m_modTasksChangeNotification.reset();
-                        SetTimer(Timer::kModTasksDlgCreate,
-                                 kModTasksDlgInitialDelay);
                     }
                     break;
 
@@ -530,27 +522,13 @@ void CMainWindow::OnTimer(UINT_PTR nIDEvent) {
             break;
 
         case Timer::kModTasksDlgCreate:
+            // Shihab Alaq: this timer used to open the tasks window. It is
+            // never started now; if an old one fires, close it and keep
+            // watching without showing the window.
             KillTimer(Timer::kModTasksDlgCreate);
-
             try {
-                m_modTasksChangeNotification.emplace(L"mod-task");
-
-                if (!CTaskManagerDlg::IsDataSourceEmpty(
-                        CTaskManagerDlg::DataSource::kModTask)) {
-                    m_modTasksDlg.emplace(CTaskManagerDlg::DialogOptions{
-                        .dataSource = CTaskManagerDlg::DataSource::kModTask,
-                        .autonomousMode = true,
-                        .autonomousModeShowDelay = m_modTasksDlgDelay,
-                        .sessionManagerProcessId = m_serviceInfo.processId,
-                        .sessionManagerProcessCreationTime =
-                            m_serviceInfo.processCreationTime,
-                        .runButtonCallback = [this](HWND hWnd) { RunUI(hWnd); },
-                        .finalMessageCallback =
-                            [this](HWND hWnd) { m_modTasksDlg.reset(); }});
-
-                    if (!m_modTasksDlg->Create(m_hWnd)) {
-                        m_modTasksDlg.reset();
-                    }
+                if (!m_modTasksChangeNotification) {
+                    m_modTasksChangeNotification.emplace(L"mod-task");
                 }
             } catch (const std::exception& e) {
                 LOG(L"%S", e.what());
@@ -1455,6 +1433,12 @@ void CMainWindow::ShowCrashGuardNotice(const std::wstring& reason,
         text = Functions::ReplaceAll(
             Functions::ReplaceAll(
                 Functions::LoadStrFromRsrc(IDS_CRASH_GUARD_MOD_DISABLED),
+                L"{mod}", modName),
+            L"{program}", program);
+    } else if (reason == L"trace") {
+        text = Functions::ReplaceAll(
+            Functions::ReplaceAll(
+                Functions::LoadStrFromRsrc(IDS_CRASH_GUARD_MOD_TRACE),
                 L"{mod}", modName),
             L"{program}", program);
     } else if (reason == L"explorer") {

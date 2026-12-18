@@ -57,6 +57,9 @@
     <ClCompile Include="service.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="symbol_prefetch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="task_manager_dlg.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -64,6 +67,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="mod_crash_guard.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="crash_dump_inspect.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="event_viewer_crash_monitor.cpp">
@@ -116,6 +122,9 @@
     <ClInclude Include="service.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="symbol_prefetch.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="winhttpsimple.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -129,6 +138,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="mod_crash_guard.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="crash_dump_inspect.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="event_viewer_crash_monitor.h">

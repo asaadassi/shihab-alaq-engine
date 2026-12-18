@@ -128,8 +128,8 @@ class CMainWindow : public CWindowImpl<CMainWindow, CWindow, CNullTraits>,
     // Shihab Alaq: the crash guard notice last seen (CrashGuardNotice).
     std::optional<int> m_crashGuardNotice;
 
-    // Shown automatically when mods are doing tasks such as initializing or
-    // loading symbols.
+    // Windhawk showed this automatically when mods were initializing or loading
+    // symbols. Shihab Alaq never opens it.
     std::optional<CTaskManagerDlg> m_modTasksDlg;
     std::optional<StorageManager::ModMetadataChangeNotification>
         m_modTasksChangeNotification;

@@ -8,6 +8,7 @@
 #include "mod_crash_guard.h"
 #include "service_common.h"
 #include "storage_manager.h"
+#include "symbol_prefetch.h"
 #include "version.h"
 
 namespace {
@@ -261,6 +262,10 @@ VOID ServiceInstance::SvcInit(DWORD dwArgc, LPTSTR* lpszArgv) {
     auto settings =
         StorageManager::GetInstance().GetAppConfig(L"Settings", false);
 
+    // Fill missing symbol-cache entries before Explorer is injected. This
+    // runs in the background and does not delay service start.
+    SymbolPrefetch::Start();
+
     if (!settings->GetInt(L"SafeMode").value_or(0)) {
         m_engineControl.emplace();
         m_engineControl->HandleNewProcesses();
@@ -373,6 +378,8 @@ VOID ServiceInstance::SvcRun(DWORD dwArgc, LPTSTR* lpszArgv) {
             m_engineControl->HandleNewProcesses();
         }
     }
+
+    SymbolPrefetch::Stop();
 }
 
 //
